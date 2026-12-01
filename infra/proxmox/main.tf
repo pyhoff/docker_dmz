@@ -44,8 +44,9 @@ resource "proxmox_virtual_environment_vm" "dmz" {
   agent {
     enabled = true
     wait_for_ip {
-      ipv4 = var.connect_dmz_network
-      ipv6 = false
+      disabled = !var.connect_dmz_network
+      ipv4     = var.connect_dmz_network
+      ipv6     = false
     }
   }
 

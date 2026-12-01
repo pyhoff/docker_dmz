@@ -6,7 +6,7 @@ Discovery was completed on December 1, 2026. This folder contains the initial pr
 
 The [Proxmox OpenTofu root](infra/proxmox/) defines `dmz-docker-01` and documents the template, placement, and state inputs required for a live plan.
 
-DMZ deployments require Debian for VM guests and a Debian base for container images. The operator approved an Alpine container for Dive Conditions revision `6235ec6455d72b1ba28a774541fede9d397044ef`.
+Infrastructure deployed on Proxmox must run Debian. Docker images may use the base specified by their upstream build.
 
 Use only features and allowances included in Cloudflare Free for both the `4hoff.com` zone and Cloudflare Zero Trust. Get the operator's approval for the exact proposed Cloudflare rule before committing or applying it.
 

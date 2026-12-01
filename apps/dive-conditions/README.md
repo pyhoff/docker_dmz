@@ -1,6 +1,6 @@
 # Dive Conditions deployment
 
-For revision `6235ec6455d72b1ba28a774541fede9d397044ef`, build the upstream Dockerfile under the operator-approved Alpine exception. Use this directory's Debian 13 Dockerfile for releases covered by the default Debian requirement. Build and scan on the trusted side. Verify the approved image archive's checksum and image ID before loading it into rootless Docker.
+Build the upstream Dockerfile from the selected Dive Conditions source revision. Use its declared base image. Build and scan on the trusted side, then verify the approved image archive's checksum and image ID before loading it into rootless Docker.
 
 Set `DIVE_CONDITIONS_IMAGE` to the locally loaded image tag and run `docker compose up -d --no-build --pull never` from this directory. The immutable release should use a tag containing the full source commit. The container publishes no host port. A connector on `dmz-dive-conditions-origin` can reach the service at `http://dive-conditions:8080`. The app's separate egress network carries outbound forecast requests.
 

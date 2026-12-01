@@ -11,10 +11,10 @@ Discovery was completed on December 1, 2026. This folder contains the initial pr
 | base-infra reference | The sibling checkout tracks Compose stacks, Vault OIDC and AppRole configuration, Forgejo JWT setup instructions, and encrypted recovery tooling. |
 | OCI | The separate `oci-server` checkout is clean. It has a pinned provider, host deployment safeguards and an operator-dispatched workflow. Its OpenTofu root declares no remote backend. |
 | Existing state | `seclab/lab-infra` documents an operating TLS PostgreSQL backend with advisory locking and encrypted backups. It also implements checksum-bound Terraform plan delivery to disposable VMs. Reuse those patterns. Reuse the server only after confirming that its owner authorizes new isolated databases and that it is reachable by the intended DMZ operator and runners. |
-| Vault | The existing Arch Agent sink is usable and Vault confirmed its token came from AppRole. The existing `base-infra-read` ACL can read the entire KV mount. Use a separate DMZ AppRole for automation and keep the existing role intact. |
-| Forgejo | The landing page reports 17.0.1. The discovery endpoint advertises the expected `https://forgejo.local.4hoff.com/api/actions` issuer. Proxmox guest administration reaches Forgejo VM 5200. Its repository storage had no match for `docker_dmz`, `docker-dmz`, or `dmz-docker`. The exact repository scope, full Vault JWT exchange and isolated runner test are still required. |
+| Vault | The Arch Agent uses the `arch-workstation` AppRole with `base-infra-read-change` and `default`. The operator token can read, create, update, and patch Vault records in the `base-infra` KV mount. DMZ automation uses its separate exact-path roles. |
+| Forgejo | The landing page reports 17.0.1. The discovery endpoint advertises the expected `https://forgejo.local.4hoff.com/api/actions` issuer. Proxmox guest administration reaches Forgejo VM 5200. The private `pyhoff/docker_dmz` repository is published. A full Vault JWT exchange and isolated runner test are still required. |
 | UniFi | Traefik terminates TLS at `https://unifi.local.4hoff.com`. The certificate validated from Arch, and the Vault key authenticated to the official Integration API. UniFi Network reports `10.6.109`. The visible site has VLANs 1, 70 and 172, with no VLAN 110 or overlap between `172.16.10.0/24` and the three configured IPv4 networks. There are six firewall zones and 103 policies. The existing `DMZ` zone already has one network reference. Check upstream VLANs, routed/VPN prefixes, gateway version and policy order before approval. |
-| Proxmox | The pinned SSH profile for `10.0.40.25` reaches the Proxmox operator console. The host reports PVE 9.2.26 and has `pveum` available. The cluster has no existing service identity or resource pool with `dmz` in its name. Reserve DMZ-only IDs and confirm the node, pool, template, storage and VLAN-aware bridge before granting runner access. |
+| Proxmox | The pinned SSH profile for `10.0.40.25` reaches node `pve` on PVE 9.2.26. Template 300 is Debian 13. The four existing Linux bridges report VLAN filtering disabled. The authenticated DMZ token has no effective VM allocation or clone privilege. Reserve the DMZ VM ID and confirm the approved VLAN attachment, template and storage before assigning provisioning permissions. |
 
 ## Provider compatibility
 
@@ -36,7 +36,8 @@ The supplied KV v2 record is `/v1/base-infra/data/dmz_host`. It was readable and
 | --- | --- |
 | `unifi_api_key`, `unifi_url`, `unifi_ip` | The existing key and Traefik hostname passed the official API read check. Use `https://unifi.local.4hoff.com` with client certificate verification. Keep the controller IP as operator inventory. |
 | `cf_token` | Reuse only after confirming the token is dedicated to this platform and has the required account and zone scope. |
-| `pve_api` | Present as a bare Proxmox token secret. The runner tokens were deleted. Use a newly issued credential for the DMZ infrastructure runner. |
+| `pve_api_key`, `pve_api_id` | The pair authenticated over verified HTTPS. The parent record contains both fields. The scoped Proxmox record is still needed for least-privilege access. |
+| `pve_api_runner_key`, `pve_api_runner_is` | The second pair authenticated over verified HTTPS. Copy the secret and token ID into `pve_api_key` and `pve_api_id` respectively in the scoped runner record. |
 | `docker_ssh_id_private`, `docker_ssh_id_public` | Reuse for one application only after confirming the pair is dedicated to that deployment identity. Store the bootstrap public key in reviewed host configuration. |
 | `backup_encryption_password` | Keep with the recovery custodian. Confirm the backup format and recovery procedure before reusing it. |
 | `home_ip` | Existing WAN information. Inbound management is authorized by trusted private source addresses. |
@@ -46,8 +47,9 @@ Vault ACLs grant read access to a whole KV v2 record. The existing record can st
 | Path relative to `/v1/base-infra/data/dmz_host/` | Field names | When to populate |
 | --- | --- | --- |
 | `unifi` | `unifi_api_key` | Copy the existing key after confirming local official API access and the required scope. |
-| `proxmox` | **`pve_api`**, plus **`pve_api_token_id`** if the value is a bare secret | Use a privilege-separated operator token owned by a non-root account and scoped to the DMZ VM, template and selected storage. Store the full `user@realm!token-id=secret` credential in `pve_api`, or put its bare secret in `pve_api` and `user@realm!token-id` in `pve_api_token_id`. |
-| `proxmox/runner-plan` | `pve_api`, plus `pve_api_token_id` if the value is a bare secret | Use a distinct read-only token for a trusted infrastructure plan runner. |
+| `proxmox` | **`pve_api_key`**, **`pve_api_id`** | Copy the verified pair from `dmz_host`. Use the bare token secret in `pve_api_key` and the full token ID `user@realm!token-id` in `pve_api_id`. Scope provisioning permissions to the selected DMZ VM, template and storage. |
+| `proxmox/runner-plan` | `pve_api_key`, `pve_api_id` | Use a distinct read-only token for a trusted infrastructure plan runner. |
+| `forgejo/runner-registration` | `registration_token` | Store the registration token scoped to `pyhoff/docker_dmz`. Limit this record to the operator bootstrapping the runner. |
 | `cloudflare` | `cf_token` | Copy the existing key after verification, or issue a scoped replacement. |
 | `state/unifi`, `state/proxmox`, `state/cloudflare` | **`pg_username`**, **`pg_password`**, **`tofu_encryption_passphrase`** | Add separate PostgreSQL credentials and a distinct high-entropy encryption passphrase per root once the backend is allocated. |
 | `apps/app1/deploy` | `docker_ssh_id_private` | Add a dedicated key, or reuse the existing pair if it's already dedicated to app 1. |
@@ -63,6 +65,7 @@ The inventory checker reads the current record directly over TLS using the Arch 
 ```zsh
 python3 scripts/vault-inventory.py
 python3 scripts/vault-inventory.py --scope proxmox --scope state/proxmox
+python3 scripts/vault-inventory.py --scope proxmox/runner-plan --scope forgejo/runner-registration
 ```
 
 ## Implementation sequence
@@ -92,7 +95,7 @@ The [Forgejo app role template](vault/roles/forgejo-app.example.json) binds to t
 
 ## Runner credential replacement
 
-- **Proxmox API token.** Issue it from a Proxmox operator session for a dedicated, privilege-separated service identity. Scope a plan runner's credential to the read permissions it needs on the approved DMZ resources. Store it at `base-infra/data/dmz_host/proxmox/runner-plan` and validate it over TLS using a read request before enabling the job. The operator's apply credential has its own Vault record and policy. Application and validation runners require no Proxmox API token. [Proxmox API tokens](https://pve.proxmox.com/pve-docs/pveum.1.html)
-- **Forgejo runner registration.** Use the exact DMZ Forgejo repository scope for the new registration. Verify the runner resolves to the intended repository, label and network before enabling jobs. Use Forgejo OIDC for the job's Vault login and keep the registration credential with the runner. [Forgejo runner registration](https://forgejo.org/docs/latest/admin/actions/registration/)
+- **Proxmox API tokens.** Both tokens authenticated and both had zero effective permissions at the time of review. They are privilege-separated and have different owning users. Grant each token only the reviewed access for its job. For the Terraform apply token, grant clone access to the source template, VM privileges for the reserved DMZ ID or pool, and required access to the selected storage and network attachment. Verify the owning user has matching permissions on each path. For a plan runner, grant only the audit access required to read the DMZ resources. Store the runner credential at `base-infra/data/dmz_host/proxmox/runner-plan`. Application and validation runners require no Proxmox API token. [Proxmox API tokens](https://github.com/proxmox/pve-docs/blob/master/pveum.adoc#limited-api-token-for-monitoring)
+- **Forgejo runner registration.** Use the `pyhoff/docker_dmz` repository scope for the new registration. Retrieve `registration_token` from `base-infra/data/dmz_host/forgejo/runner-registration` during runner bootstrap. Verify the runner resolves to the intended repository, label and network before enabling jobs. Use Forgejo OIDC for the job's Vault login. [Forgejo runner registration](https://forgejo.org/docs/latest/admin/actions/registration/)
 
-The available Arch Vault Agent and Vault CLI sessions lack create permission on the DMZ credential records. Arrange a scoped Vault writer before minting a replacement. The SSH operator session is available for provisioning credentials. Runtime identities use their own minimal permissions.
+The Arch Vault Agent can store new DMZ credentials using `base-infra-read-change`. The SSH operator session is available for provisioning credentials. Runtime identities use their own minimal permissions. The AppRole JSON in the `base-infra` reference checkout still names `base-infra-read`, so check the live policy before reapplying that file.

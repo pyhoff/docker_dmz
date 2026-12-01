@@ -17,8 +17,9 @@ ROOT = "/v1/base-infra/data/dmz_host"
 MAX_RESPONSE = 1024 * 1024
 SCOPES = {
     "unifi": {"unifi_api_key"},
-    "proxmox": {"pve_api"},
-    "proxmox/runner-plan": {"pve_api"},
+    "proxmox": {"pve_api_key", "pve_api_id"},
+    "proxmox/runner-plan": {"pve_api_key", "pve_api_id"},
+    "forgejo/runner-registration": {"registration_token"},
     "cloudflare": {"cf_token"},
     "state/unifi": {"pg_username", "pg_password", "tofu_encryption_passphrase"},
     "state/proxmox": {"pg_username", "pg_password", "tofu_encryption_passphrase"},
@@ -76,14 +77,24 @@ def read_record(context, token, path):
 
 
 def proxmox_field_error(record):
-    value = record["pve_api"].strip()
-    token_id, separator, secret = value.partition("=")
-    if not separator:
-        secret = value
-        token_id = record.get("pve_api_token_id")
-        if not isinstance(token_id, str) or not token_id.strip():
-            return "Supply pve_api_token_id with the bare pve_api secret, or store a full credential in pve_api."
+    if "pve_api_key" in record or "pve_api_id" in record or "pve_api" not in record:
+        token_id = record.get("pve_api_id")
+        secret = record.get("pve_api_key")
+        if not all(isinstance(value, str) and value.strip() for value in (token_id, secret)):
+            return "Supply both pve_api_key and pve_api_id as nonblank string fields."
         token_id = token_id.strip()
+        secret = secret.strip()
+    else:
+        value = record["pve_api"]
+        if not isinstance(value, str) or not value.strip():
+            return "Supply both pve_api_key and pve_api_id as nonblank string fields."
+        token_id, separator, secret = value.strip().partition("=")
+        if not separator:
+            secret = value.strip()
+            token_id = record.get("pve_api_token_id")
+            if not isinstance(token_id, str) or not token_id.strip():
+                return "Supply pve_api_token_id with the legacy pve_api secret."
+            token_id = token_id.strip()
     if not PVE_TOKEN_ID.fullmatch(token_id) or not all(33 <= ord(char) <= 126 for char in token_id):
         return "The Proxmox token ID must use the user@realm!token-id format."
     if token_id.casefold().startswith("root@"):
@@ -135,10 +146,10 @@ def main():
             if not isinstance(value, str) or not value.strip():
                 incomplete.add(field)
         error = None
-        if incomplete:
-            error = "Missing, blank, or non-string fields: " + ", ".join(sorted(incomplete))
-        elif scope in ("proxmox", "proxmox/runner-plan"):
+        if scope in ("proxmox", "proxmox/runner-plan"):
             error = proxmox_field_error(record)
+        elif incomplete:
+            error = "Missing, blank, or non-string fields: " + ", ".join(sorted(incomplete))
         if error:
             print(error)
             if result == 0:

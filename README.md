@@ -4,6 +4,12 @@
 
 Discovery was completed on December 1, 2026. This folder contains the initial preflight checks, Vault ACLs and role templates. The scoped Vault records and the Forgejo registration token are ready for bootstrap. Production provisioning and application delivery are pending.
 
+The [Proxmox OpenTofu root](infra/proxmox/) defines `dmz-docker-01` and documents the template, placement, and state inputs required for a live plan.
+
+Use only features and allowances included in Cloudflare Free for both the `4hoff.com` zone and Cloudflare Zero Trust. Get the operator's approval for the exact proposed Cloudflare rule before committing or applying it.
+
+The [dive report deployment](apps/dive-report/) uses a private container origin. The [Cloudflare OpenTofu root](infra/cloudflare/) contains the approved exact-host tunnel ingress and stages the public DNS record after the connector is healthy.
+
 ## Discovery
 
 | System | Finding |

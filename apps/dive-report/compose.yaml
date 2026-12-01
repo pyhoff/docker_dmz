@@ -1,0 +1,33 @@
+services:
+  dive-report:
+    image: ${DIVE_REPORT_IMAGE:?Set the approved locally loaded Dive Conditions image}
+    pull_policy: never
+    restart: unless-stopped
+    init: true
+    user: "1000:1000"
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    cpus: 1.0
+    mem_limit: 384m
+    pids_limit: 64
+    environment:
+      NODE_ENV: production
+      NODE_OPTIONS: --max-old-space-size=256
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - origin
+      - egress
+
+networks:
+  origin:
+    name: dmz-dive-report-origin
+    internal: true
+  egress:
+    name: dmz-dive-report-egress

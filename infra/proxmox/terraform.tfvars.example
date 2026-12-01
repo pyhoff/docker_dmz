@@ -1,0 +1,29 @@
+# Example structure. Replace the example IDs, host, pool, storage, bridge,
+# DNS server, and SSH key with the approved values before planning.
+proxmox_endpoint = "https://pve.example.invalid:8006"
+
+vm = {
+  id          = 7000
+  template_id = 301
+  node        = "pve"
+  pool        = "dmz"
+  datastore   = "approved-vm-storage"
+}
+
+dmz_network = {
+  bridge      = "approved-bridge"
+  vlan        = 110
+  address     = "172.16.10.10/24"
+  gateway     = "172.16.10.1"
+  dns_servers = ["192.0.2.53"]
+}
+
+connect_dmz_network   = false
+admin_ssh_public_keys = []
+
+# Omit when a Proxmox operator manages the backup schedule.
+# backup = {
+#   datastore = "approved-backup-storage"
+#   schedule  = "02:00"
+#   retention = { keep-daily = "7" }
+# }

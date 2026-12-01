@@ -53,7 +53,7 @@ resource "proxmox_virtual_environment_vm" "dmz" {
     bridge       = var.dmz_network.bridge
     disconnected = !var.connect_dmz_network
     model        = "virtio"
-    vlan_id      = var.dmz_network.vlan
+    vlan_id      = var.connect_dmz_network ? var.dmz_network.vlan : null
   }
 
   initialization {

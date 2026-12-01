@@ -1,6 +1,6 @@
 # Proxmox DMZ host
 
-This OpenTofu root manages `dmz-docker-01`. It clones an approved Debian 13 template, allocates 2 vCPUs, 4 GiB RAM and a 64 GiB boot disk, and starts the VM with its tagged NIC disconnected. Set `connect_dmz_network = true` only after the VLAN trunk, gateway rules and host firewall are verified through the [DMZ runbook](../../docs/network-and-recovery.md).
+This OpenTofu root manages `dmz-docker-01`. It clones an approved Debian 13 template, allocates 2 vCPUs, 4 GiB RAM and a 64 GiB boot disk, and starts the VM with its NIC disconnected. After verifying the VLAN trunk, gateway rules and host firewall through the [DMZ runbook](../../docs/network-and-recovery.md), select the reviewed uplink bridge and set `connect_dmz_network = true` to attach the tagged NIC.
 
 ## Deployment inputs
 

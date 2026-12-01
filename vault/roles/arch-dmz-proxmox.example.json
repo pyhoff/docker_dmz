@@ -1,0 +1,11 @@
+{
+  "bind_secret_id": true,
+  "secret_id_num_uses": 0,
+  "secret_id_ttl": "2160h",
+  "token_policies": ["dmz-proxmox", "dmz-state-proxmox"],
+  "token_type": "service",
+  "token_ttl": "15m",
+  "token_max_ttl": "4h",
+  "token_explicit_max_ttl": "4h",
+  "token_period": 0
+}

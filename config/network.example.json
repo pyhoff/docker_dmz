@@ -1,0 +1,12 @@
+{
+  "network_name": "DMZ",
+  "vlan_id": 110,
+  "subnet": "172.16.10.0/24",
+  "gateway_ipv4": "172.16.10.1",
+  "docker_ipv4": "172.16.10.10",
+  "arch_ipv4": "10.0.40.15",
+  "runner_ipv4": null,
+  "existing_vlan_ids": null,
+  "existing_routed_cidrs": null,
+  "public_hostnames": []
+}

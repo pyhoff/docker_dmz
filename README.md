@@ -2,7 +2,7 @@
 
 `/home/arch/projects/docker_dmz` is the project root for the DMZ platform. The sibling `base-infra` checkout is a reference for existing Vault and recovery conventions. The Vault mount is named `base-infra`.
 
-Discovery was completed on December 1, 2026. This folder contains the initial preflight checks, Vault ACLs and role templates. Production provisioning and application delivery are pending. There were no writes to Vault, UniFi, Proxmox, Cloudflare or Forgejo.
+Discovery was completed on December 1, 2026. This folder contains the initial preflight checks, Vault ACLs and role templates. The scoped Vault records and the Forgejo registration token are ready for bootstrap. Production provisioning and application delivery are pending.
 
 ## Discovery
 
@@ -36,27 +36,27 @@ The supplied KV v2 record is `/v1/base-infra/data/dmz_host`. It was readable and
 | --- | --- |
 | `unifi_api_key`, `unifi_url`, `unifi_ip` | The existing key and Traefik hostname passed the official API read check. Use `https://unifi.local.4hoff.com` with client certificate verification. Keep the controller IP as operator inventory. |
 | `cf_token` | Reuse only after confirming the token is dedicated to this platform and has the required account and zone scope. |
-| `pve_api_key`, `pve_api_id` | The pair authenticated over verified HTTPS. The parent record contains both fields. The scoped Proxmox record is still needed for least-privilege access. |
-| `pve_api_runner_key`, `pve_api_runner_is` | The second pair authenticated over verified HTTPS. Copy the secret and token ID into `pve_api_key` and `pve_api_id` respectively in the scoped runner record. |
-| `docker_ssh_id_private`, `docker_ssh_id_public` | Reuse for one application only after confirming the pair is dedicated to that deployment identity. Store the bootstrap public key in reviewed host configuration. |
+| `pve_api_key`, `pve_api_id` | The pair authenticated over verified HTTPS and was copied into the scoped Proxmox record. |
+| `pve_api_runner_key`, `pve_api_runner_is` | The second pair authenticated over verified HTTPS and was copied into `pve_api_key` and `pve_api_id` respectively in the scoped runner record. |
+| `docker_ssh_id_private`, `docker_ssh_id_public` | The key pair matched and was copied into the app 1 deployment record. Confirm it is dedicated to that deployment identity before authorizing it on the DMZ host. |
 | `backup_encryption_password` | Keep with the recovery custodian. Confirm the backup format and recovery procedure before reusing it. |
 | `home_ip` | Existing WAN information. Inbound management is authorized by trusted private source addresses. |
 
-Vault ACLs grant read access to a whole KV v2 record. The existing record can stay where it is. Deployment roles use individual records underneath it, with exact-path ACLs. Each scoped record in the table returned HTTP 404. A missing current record can also mean the last version was deleted. [Vault KV v2 ACLs](https://docs.hashicorp.com/vault/docs/secrets/kv/kv-v2/setup)
+Vault ACLs grant read access to a whole KV v2 record. Deployment roles use individual records underneath `dmz_host`, with exact-path ACLs. The initial records were populated with create-only writes. The parent record still has its original values. [Vault KV v2 ACLs](https://docs.hashicorp.com/vault/docs/secrets/kv/kv-v2/setup)
 
-| Path relative to `/v1/base-infra/data/dmz_host/` | Field names | When to populate |
+| Path relative to `/v1/base-infra/data/dmz_host/` | Field names | Status |
 | --- | --- | --- |
-| `unifi` | `unifi_api_key` | Copy the existing key after confirming local official API access and the required scope. |
-| `proxmox` | **`pve_api_key`**, **`pve_api_id`** | Copy the verified pair from `dmz_host`. Use the bare token secret in `pve_api_key` and the full token ID `user@realm!token-id` in `pve_api_id`. Scope provisioning permissions to the selected DMZ VM, template and storage. |
-| `proxmox/runner-plan` | `pve_api_key`, `pve_api_id` | Use a distinct read-only token for a trusted infrastructure plan runner. |
-| `forgejo/runner-registration` | `registration_token` | Store the registration token scoped to `pyhoff/docker_dmz`. Limit this record to the operator bootstrapping the runner. |
-| `cloudflare` | `cf_token` | Copy the existing key after verification, or issue a scoped replacement. |
-| `state/unifi`, `state/proxmox`, `state/cloudflare` | **`pg_username`**, **`pg_password`**, **`tofu_encryption_passphrase`** | Add separate PostgreSQL credentials and a distinct high-entropy encryption passphrase per root once the backend is allocated. |
-| `apps/app1/deploy` | `docker_ssh_id_private` | Add a dedicated key, or reuse the existing pair if it's already dedicated to app 1. |
+| `unifi` | `unifi_api_key` | Existing key copied. Official API read access was verified. |
+| `proxmox` | `pve_api_key`, `pve_api_id` | Verified pair copied. Scoped provisioning grants are pending. |
+| `proxmox/runner-plan` | `pve_api_key`, `pve_api_id` | Verified runner pair copied. Scoped audit grants are pending. |
+| `forgejo/runner-registration` | `registration_token` | Generated for `pyhoff/docker_dmz`. Limit access to the operator bootstrapping the runner. |
+| `cloudflare` | `cf_token` | Existing token copied. Verify its account and zone scope before use. |
+| `state/unifi`, `state/proxmox`, `state/cloudflare` | `pg_username`, `pg_password`, `tofu_encryption_passphrase` | Separate login names, strong random passwords, and distinct passphrases are staged in Vault. The databases and login roles still need to be created on the state backend. |
+| `apps/app1/deploy` | `docker_ssh_id_private`, `docker_ssh_id_public` | Existing key pair copied and verified to match. |
 | `apps/app2/deploy`, `apps/app3/deploy` | `docker_ssh_id_private` | Add separate keys only when those slots are in use. |
 | `apps/app1/runtime`, `apps/app2/runtime`, `apps/app3/runtime` | Application-specific | Add only when a deployed app declares a need. Use the runtime policy only for that app. |
 | `connector` | `tunnel_token` | Populate after the reviewed tunnel creation. Fetch the token separately through the trusted control plane. |
-| `recovery` | `backup_encryption_password` | Populate only if the selected recovery format uses the existing password. Restrict it to the recovery custodian. |
+| `recovery` | `backup_encryption_password` | Existing password copied. Restrict access to the recovery custodian. |
 
 Put original credentials into Vault through the authorized operator session. The application host receives only its connector and application runtime secrets over pinned SSH. Connector, backup and provider credentials stay outside the app deployment roles. OIDC clients, JWTs, AppRole Secret IDs and unseal material remain in their existing authentication and recovery mechanisms.
 

@@ -31,7 +31,7 @@ Use the order below within each applicable zone pair. Review the live controller
 | DMZ Docker host | Approved recursive DNS endpoint | Destination TCP and UDP 53 | Allow. If using gateway DNS, scope only to that port and interface, and restrict internal-zone resolution as appropriate. |
 | DMZ Docker host | Approved time service | Destination UDP 123 | Allow. |
 | DMZ Docker host | Published Cloudflare Tunnel edge destinations | Destination TCP and UDP 7844 | Allow. Keep the official destination list current. |
-| DMZ Docker host | Approved Ubuntu security repositories and explicitly required app endpoints | Reviewed destination/protocol allowlist | Allow only the documented traffic. Stage Docker and approved images from the trusted side when egress permissions are unavailable. |
+| DMZ Docker host | Approved Debian security repositories and explicitly required app endpoints | Reviewed destination/protocol allowlist | Allow only the documented traffic. Stage Docker and approved images from the trusted side when egress permissions are unavailable. |
 | DMZ | Internal, VPN, gateway services, management and other protected destinations | New connections outside listed exceptions | Deny, including Vault, Forgejo, authentik, Proxmox and UniFi management. Include private and management addresses reachable through other zone pairs. |
 | LAN, VPN, IoT, other private zones and External | DMZ | New connections outside the two SSH exceptions | Deny. |
 | DMZ | All other destinations and same-zone peers | New connections outside listed exceptions | Deny. Keep the dedicated VLAN single-purpose and enforce same-L2 isolation at the switch or host where routing rules cannot see it. |

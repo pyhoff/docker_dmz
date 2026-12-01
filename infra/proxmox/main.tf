@@ -1,3 +1,15 @@
+data "proxmox_vm" "debian_template" {
+  id        = var.vm.template_id
+  node_name = var.vm.node
+
+  lifecycle {
+    postcondition {
+      condition     = self.template && try(contains(self.tags, "debian-13"), false)
+      error_message = "The DMZ clone requires a verified Proxmox template tagged debian-13."
+    }
+  }
+}
+
 resource "proxmox_virtual_environment_vm" "dmz" {
   name        = "dmz-docker-01"
   description = "DMZ application host managed by OpenTofu"
@@ -9,7 +21,7 @@ resource "proxmox_virtual_environment_vm" "dmz" {
   started     = true
 
   clone {
-    vm_id        = var.vm.template_id
+    vm_id        = data.proxmox_vm.debian_template.id
     datastore_id = var.vm.datastore
     full         = true
   }

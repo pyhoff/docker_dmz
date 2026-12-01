@@ -23,7 +23,7 @@ variable "state_encryption_passphrase" {
 }
 
 variable "vm" {
-  description = "Reserved VM ID, approved Ubuntu 24.04 template and approved Proxmox placement."
+  description = "Reserved VM ID, approved Debian 13 template and approved Proxmox placement."
   type = object({
     id          = number
     template_id = number

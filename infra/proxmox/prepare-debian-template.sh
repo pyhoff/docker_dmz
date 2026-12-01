@@ -1,10 +1,10 @@
 #!/bin/sh
-# Run inside the Ubuntu 24.04 image with virt-customize, before attaching a NIC.
+# Run inside the Debian 13 image with virt-customize, before attaching a NIC.
 set -eu
 
 . /etc/os-release
-test "$ID" = ubuntu
-test "$VERSION_CODENAME" = noble
+test "$ID" = debian
+test "$VERSION_CODENAME" = trixie
 test "$(dpkg --print-architecture)" = amd64
 
 export DEBIAN_FRONTEND=noninteractive
@@ -14,15 +14,15 @@ apt-get -y install --no-install-recommends ca-certificates curl gnupg
 
 install -d -m 0755 /etc/apt/keyrings
 curl --fail --silent --show-error --location --proto '=https' \
-  https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+  https://download.docker.com/linux/debian/gpg -o /etc/apt/keyrings/docker.asc
 docker_signer=$(gpg --batch --show-keys --with-colons /etc/apt/keyrings/docker.asc |
   awk -F: '$1 == "fpr" && !seen++ { print $10 }')
 test "$docker_signer" = 9DC858229FC7DD38854AE2D88D81803C0EBFCD88
 chmod 0644 /etc/apt/keyrings/docker.asc
 cat > /etc/apt/sources.list.d/docker.sources <<'EOF'
 Types: deb
-URIs: https://download.docker.com/linux/ubuntu
-Suites: noble
+URIs: https://download.docker.com/linux/debian
+Suites: trixie
 Components: stable
 Architectures: amd64
 Signed-By: /etc/apt/keyrings/docker.asc

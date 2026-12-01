@@ -1,0 +1,37 @@
+services:
+  cloudflared:
+    image: ${CLOUDFLARED_IMAGE:?Set the verified locally loaded Debian connector image}
+    pull_policy: never
+    command: ["tunnel", "--protocol", "http2", "run", "--token-file", "/run/secrets/cloudflared-token"]
+    restart: unless-stopped
+    user: "65532:65532"
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    cpus: 0.5
+    mem_limit: 256m
+    pids_limit: 64
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    volumes:
+      - type: bind
+        source: /var/lib/dmz-cloudflared/tunnel-token
+        target: /run/secrets/cloudflared-token
+        read_only: true
+        bind:
+          create_host_path: false
+    networks:
+      - origin
+      - egress
+
+networks:
+  origin:
+    name: dmz-dive-conditions-origin
+    external: true
+  egress:
+    name: dmz-cloudflared-egress

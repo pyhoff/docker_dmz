@@ -13,7 +13,9 @@ Arch 10.0.40.15/32 ─────┐
 Deployment runner /32 ──┘
 ~~~
 
-The candidate VLAN is 110, with network 172.16.10.0/24, gateway 172.16.10.1 and VM 172.16.10.10. Confirm all values before provisioning. Keep the Proxmox uplink native VLAN unchanged and carry the new VLAN only along its required switch path. Attach the VM to the VLAN-tagged bridge port. Leave the existing INFRA_LAN, SERVERS and IoT networks in their current zones. Keep IPv6 off for the initial DMZ setup, including router advertisements, DHCPv6, Proxmox and guest/container forwarding. Before later enabling it, implement and test equivalent IPv6 policies, including necessary ICMPv6 and neighbor discovery.
+UniFi routes the `Public-DMZ` network on VLAN 110 with gateway `172.16.10.1/24`. VM 6100 uses `172.16.10.10/24` on the VLAN-aware Proxmox bridge `vmbr2`, whose uplink is `ens4f1`. The dedicated `Docker-DMZ-110` firewall zone contains only `Public-DMZ`. Its default-deny policies permit workstation SSH, gateway DNS, Cloudflare Tunnel egress and the five Dive Conditions forecast services. Keep IPv6 disabled and keep the uplink's native VLAN unchanged.
+
+The [guest firewall and static NIC configuration](../infra/proxmox/dmz-egress/) enforce the reviewed traffic allowances on VM 6100. The forecast address set expires automatically and is refreshed through the gateway DNS resolver.
 
 The runner has a static, verified source address. Its SSH key is bound to a per-app forced command with forwarding, PTY and interactive shell disabled. The host owns reviewed Compose definitions and accepts an image plus bounded release metadata. Grant the deployment front end only the operations needed to update its slot. Use pinned host keys from the Proxmox console. A rootless Docker socket still gives control over the applications on that daemon. Give only the trusted local deployment service socket access.
 

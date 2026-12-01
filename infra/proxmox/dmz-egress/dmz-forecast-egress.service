@@ -1,0 +1,8 @@
+[Unit]
+Description=Refresh Dive Conditions forecast firewall addresses
+After=nftables.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -B /usr/local/lib/dmz/refresh-forecast-ipv4.py
+TimeoutStartSec=35s

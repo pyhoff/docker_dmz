@@ -1,10 +1,10 @@
 services:
-  dive-report:
-    image: ${DIVE_REPORT_IMAGE:?Set the approved locally loaded Dive Conditions image}
+  dive-conditions:
+    image: ${DIVE_CONDITIONS_IMAGE:?Set the approved locally loaded Dive Conditions image}
     pull_policy: never
     restart: unless-stopped
     init: true
-    user: "65532:65532"
+    user: "1000:1000"
     read_only: true
     cap_drop:
       - ALL
@@ -27,7 +27,7 @@ services:
 
 networks:
   origin:
-    name: dmz-dive-report-origin
+    name: dmz-dive-conditions-origin
     internal: true
   egress:
-    name: dmz-dive-report-egress
+    name: dmz-dive-conditions-egress

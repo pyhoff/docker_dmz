@@ -1,4 +1,4 @@
-variable "publish_dive_report" {
+variable "publish_dive_conditions" {
   description = "Create the approved public DNS record after verifying the origin and tunnel."
   type        = bool
   nullable    = false
@@ -35,8 +35,8 @@ resource "cloudflare_zero_trust_tunnel_cloudflared_config" "dmz" {
   config = {
     ingress = [
       {
-        hostname = "dive-report.4hoff.com"
-        service  = "http://dive-report:8080"
+        hostname = "dive-conditions.4hoff.com"
+        service  = "http://dive-conditions:8080"
       },
       {
         service = "http_status:404"
@@ -45,11 +45,11 @@ resource "cloudflare_zero_trust_tunnel_cloudflared_config" "dmz" {
   }
 }
 
-resource "cloudflare_dns_record" "dive_report" {
-  count = var.publish_dive_report ? 1 : 0
+resource "cloudflare_dns_record" "dive_conditions" {
+  count = var.publish_dive_conditions ? 1 : 0
 
   zone_id = data.cloudflare_zone.public.id
-  name    = "dive-report.4hoff.com"
+  name    = "dive-conditions.4hoff.com"
   type    = "CNAME"
   content = "${cloudflare_zero_trust_tunnel_cloudflared_config.dmz.tunnel_id}.cfargotunnel.com"
   proxied = true

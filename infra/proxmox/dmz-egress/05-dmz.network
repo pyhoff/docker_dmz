@@ -1,0 +1,15 @@
+[Match]
+MACAddress=bc:24:11:99:62:3d
+
+[Link]
+RequiredForOnline=no
+
+[Network]
+Address=172.16.10.10/24
+Gateway=172.16.10.1
+DNS=172.16.10.1
+Domains=~.
+DHCP=no
+IPv6AcceptRA=no
+LinkLocalAddressing=no
+ConfigureWithoutCarrier=yes
